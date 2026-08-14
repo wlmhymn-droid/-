@@ -1,4 +1,4 @@
-package battlePanic.ui
+Package battlePanic.ui
 {
    import LGDisplayListUtil;
    import battlePanic.Shared;
@@ -15,7 +15,8 @@ package battlePanic.ui
    import flash.events.MouseEvent;
    import flash.net.URLRequest;
    import flash.net.navigateToURL;
-   import ninjakiwi.utils.;
+   import flash.external.ExternalInterface;
+   import ninjakiwi.utils.*;
    
    public class TitleScreen extends RevealableView implements Transitionable
    {
@@ -570,11 +571,9 @@ package battlePanic.ui
       
       private function loginButtonClickedHandler() : void
       {
-         var _loc1_:Boolean = true;
-         var _loc2_:Boolean = false;
-         if(_loc1_)
+         if (ExternalInterface.available)
          {
-            navigateToURL(new URLRequest("https://ninjakiwi.com/login"),"_blank");
+            ExternalInterface.call("googleLogin");
          }
       }
       
@@ -1028,8 +1027,6 @@ package battlePanic.ui
 
 class SingletonBlocker
 {
-    
-   
    public function SingletonBlocker()
    {
       super();
