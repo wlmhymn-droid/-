@@ -19,7 +19,6 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           DIFF=$(gh pr diff "$PR_NUMBER")
@@ -27,5 +26,13 @@ jobs:
           RESPONSE=$(curl -s "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}" \
             -H "Content-Type: application/json" \
             -d "$(jq -n --arg p "$PROMPT" '{contents:[{parts:[{text:$p}]}]}')")
-          REVIEW=$(echo "$RESPONSE" | jq -r '.candidates[0].content.parts[0].text // "لم يتمكن Gemini من إنشاء مراجعة."')
+          REVIEW=$(echo "$RESPONSE" | jq -r '
+            if .candidates[0].content.parts[0].text then
+              .candidates[0].content.parts[0].text
+            elif .error.message then
+              "خطأ من Gemini API: " + .error.message
+            else
+              "لم يتمكن Gemini من إنشاء مراجعة."
+            end
+          ')
           gh pr comment "$PR_NUMBER" --body "$REVIEW"
