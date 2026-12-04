@@ -1,11 +1,18 @@
-// Firebase configuration loader for Battle Panic.
+// firebase/firebase.js
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   initializeAuth,
+  indexedDBLocalPersistence,
   browserLocalPersistence,
+  browserPopupRedirectResolver,
   GoogleAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  initializeFirestore,
+  getFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const defaultFirebaseConfig = {
   apiKey: "AIzaSyDxqcSLNDfHlp2ifT_uAo40NmO7aLg_SKI",
@@ -16,29 +23,30 @@ const defaultFirebaseConfig = {
   appId: "1:667500049822:web:0b786319ea0206e3efd28f"
 };
 
-async function loadRuntimeFirebaseConfig() {
-  if (window.__FIREBASE_CONFIG__ || window.FIREBASE_CONFIG) {
-    return window.__FIREBASE_CONFIG__ || window.FIREBASE_CONFIG;
-  }
-
-  try {
-    await import("./firebase-config.js");
-  } catch (_) {
-    // Optional local override; ignored when the file does not exist in static builds.
-  }
-
-  return window.__FIREBASE_CONFIG__ || window.FIREBASE_CONFIG || defaultFirebaseConfig;
-}
-
-const firebaseConfig = await loadRuntimeFirebaseConfig();
+const firebaseConfig =
+  window.__FIREBASE_CONFIG__ ||
+  window.FIREBASE_CONFIG ||
+  defaultFirebaseConfig;
 
 export const app = initializeApp(firebaseConfig);
 
 export const auth = initializeAuth(app, {
-  persistence: browserLocalPersistence
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+  popupRedirectResolver: browserPopupRedirectResolver
 });
 
-export const db = getFirestore(app);
+let firestoreDb;
+try {
+  firestoreDb = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager()
+    })
+  });
+} catch (_) {
+  firestoreDb = getFirestore(app);
+}
+
+export const db = firestoreDb;
 
 export const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
